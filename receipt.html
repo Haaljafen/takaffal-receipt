@@ -1,69 +1,54 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Takaffal Receipt</title>
   <style>
-    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:0;background:#f6f7fb}
-    .wrap{max-width:560px;margin:28px auto;padding:16px}
-    .card{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.08);padding:18px}
-    h1{font-size:18px;margin:0 0 10px}
-    .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee}
-    .row:last-child{border-bottom:0}
-    .k{color:#667085}
-    .v{font-weight:600}
-    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:#e7f6ed;color:#067647;font-weight:700;font-size:12px}
-    .foot{margin-top:10px;color:#667085;font-size:12px;text-align:center}
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background:#f5f6f8; margin:0; padding:24px; }
+    .card { max-width: 720px; margin: 0 auto; background: white; border-radius: 14px; padding: 20px; box-shadow: 0 6px 22px rgba(0,0,0,.08); }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { white-space: pre-wrap; word-wrap: break-word; font-size: 14px; line-height: 1.45; margin: 0; }
+    .hint { color: #666; font-size: 13px; margin-top: 12px; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="card">
-      <h1>Takaffal Donation Receipt</h1>
-      <div class="pill" id="statusPill">—</div>
-
-      <div class="row"><div class="k">Receipt ID</div><div class="v" id="receiptId">—</div></div>
-      <div class="row"><div class="k">Donation ID</div><div class="v" id="donationId">—</div></div>
-      <div class="row"><div class="k">Donor</div><div class="v" id="donorName">—</div></div>
-      <div class="row"><div class="k">NGO</div><div class="v" id="ngoName">—</div></div>
-      <div class="row"><div class="k">Item</div><div class="v" id="item">—</div></div>
-      <div class="row"><div class="k">Quantity</div><div class="v" id="quantity">—</div></div>
-      <div class="row"><div class="k">Issued At</div><div class="v" id="issuedAt">—</div></div>
-
-      <div class="foot">Demo receipt — Bahrain Polytechnic project</div>
-    </div>
+  <div class="card">
+    <h1>Receipt</h1>
+    <pre id="receipt">Loading...</pre>
+    <div class="hint" id="hint"></div>
   </div>
 
-<script>
-  function base64UrlToUtf8(b64url){
-    let b64 = b64url.replace(/-/g,'+').replace(/_/g,'/');
-    while (b64.length % 4) b64 += '=';
-    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-    return new TextDecoder().decode(bytes);
-  }
+  <script>
+    function base64UrlDecodeToUtf8(b64url) {
+      // Convert base64url -> base64
+      let b64 = (b64url || "").replace(/-/g, "+").replace(/_/g, "/");
+      // Pad with '='
+      while (b64.length % 4 !== 0) b64 += "=";
 
-  const params = new URLSearchParams(location.search);
-  const p = params.get("p");
-  if(!p){
-    alert("Missing receipt data");
-  } else {
-    try{
-      const json = base64UrlToUtf8(p);
-      const r = JSON.parse(json);
-
-      document.getElementById("statusPill").textContent = (r.status || "—").toUpperCase();
-      document.getElementById("receiptId").textContent = r.receiptId || "—";
-      document.getElementById("donationId").textContent = r.donationId || "—";
-      document.getElementById("donorName").textContent = r.donorName || "—";
-      document.getElementById("ngoName").textContent = r.ngoName || "—";
-      document.getElementById("item").textContent = r.item || "—";
-      document.getElementById("quantity").textContent = r.quantity || "—";
-      document.getElementById("issuedAt").textContent = r.issuedAtISO || "—";
-    } catch(e){
-      alert("Invalid receipt QR");
+      const binary = atob(b64);
+      const bytes = new Uint8Array([...binary].map(ch => ch.charCodeAt(0)));
+      return new TextDecoder("utf-8").decode(bytes);
     }
-  }
-</script>
+
+    const params = new URLSearchParams(window.location.search);
+    const r = params.get("r");
+
+    const el = document.getElementById("receipt");
+    const hint = document.getElementById("hint");
+
+    if (!r) {
+      el.textContent = "No receipt found in the URL.";
+      hint.textContent = "Tip: scan a QR from the app receipt popup.";
+    } else {
+      try {
+        el.textContent = base64UrlDecodeToUtf8(r);
+        hint.textContent = "Takaffal Demo Receipt";
+      } catch (e) {
+        el.textContent = "Failed to decode receipt data.";
+        hint.textContent = "The QR might be corrupted or too dense. Try scanning again.";
+      }
+    }
+  </script>
 </body>
 </html>
